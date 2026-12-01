@@ -10,7 +10,7 @@
 
 - error、warning、info、debug 四种等级，支持 Tag 和结构化 context。
 - 自动记录调用处的文件名与行号，控制台、格式化网页及纯文本视图均可显示。
-- 搜索正文、Tag、文件行号和 context，组合等级与 Tag 筛选。
+- 按正文、Tag、文件行号或 context 搜索和排除日志，并组合等级与 Tag 筛选。
 - 筛选区域可收起，日志容器独立滚动。距离底部超过 100px 暂停自动跟随，回到 100px 内后在下一次更新恢复。
 - 纯文本视图、手动选择复制、一键复制全部筛选结果，支持局域网 HTTP 页面的复制回退。
 - 中英文界面：App 跟随系统，网页可切换语言并保存选择。
@@ -23,7 +23,7 @@
 - 手机与电脑连接同一 Wi-Fi；查看日志时让 App 保持前台。
 
 ```sh
-git clone --branch 0.1.2 https://github.com/dangercheng/SparkNetLoger.git
+git clone --branch 0.1.3 https://github.com/dangercheng/SparkNetLoger.git
 cd SparkNetLoger/Example
 pod install
 open SparkNetLogerDemo.xcworkspace
@@ -33,7 +33,7 @@ open SparkNetLogerDemo.xcworkspace
 
 ## CocoaPods 接入
 
-通过 HTTPS 从公开 GitHub 仓库安装 **0.1.2**，无需登录 GitHub 或配置 SSH：
+通过 HTTPS 从公开 GitHub 仓库安装 **0.1.3**，无需登录 GitHub 或配置 SSH：
 
 ```ruby
 platform :ios, '15.0'
@@ -41,7 +41,7 @@ use_frameworks!
 
 target 'YourApp' do
   pod 'SparkNetLoger', :git => 'https://github.com/dangercheng/SparkNetLoger.git',
-      :tag => '0.1.2'
+      :tag => '0.1.3'
 end
 ```
 
@@ -134,7 +134,9 @@ observation = SparkNetLoger.observeState { state in
 
 App 进入后台或锁屏时不会主动停止 HTTP 服务或断开 WebSocket 连接。iOS 仍可能挂起或终止 App，因此无法保证后台持续传输日志。回到前台会重新检查服务，必要时恢复，正常连接保持不变；IP 或端口变化时请使用新地址。浏览器断线后按 1、2、4、8、10 秒间隔重试，主动关闭实时日志后停止重试。
 
-等级与 Tag 同组内取或、不同组之间取且，搜索不区分大小写。格式化日志可展开 context；纯文本包含时间、等级、Tag、文件行号、正文和非空 context。「复制全部」复制当前筛选结果。「清空日志」仅影响当前浏览器，不清空手机历史。暂停自动滚动不暂停接收，「滚动到底部」不会改变自动滚动开关。
+等级与 Tag 同组内取或、不同组之间取且。「搜索日志」和「排除日志」都不区分大小写。在排除框输入短语会隐藏命中的日志，清空后会恢复符合其他筛选条件的日志。
+
+格式化日志可展开 context；纯文本包含时间、等级、Tag、文件行号、正文和非空 context。「复制全部」复制当前筛选结果。「清空日志」仅影响当前浏览器，不清空手机历史。暂停自动滚动不暂停接收，「滚动到底部」不会改变自动滚动开关。
 
 协议版本 1 包括 `historyStart`、`logs`、`historyEnd`、`closed` 和 `suspended`。日志字段为 `sessionID`、`sequence`、`version`、`timestamp`、`level`、`tag`、`message`、`context`、`file` 和 `line`。旧日志缺少文件行号仍可显示。
 

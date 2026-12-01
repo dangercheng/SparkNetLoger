@@ -23,6 +23,8 @@
       "clear": "Clear logs",
       "search": "Search logs",
       "searchHint": "Search message, tag, source location or context",
+      "exclude": "Exclude logs",
+      "excludeHint": "Hide logs containing this text",
       "levels": "Log levels",
       "tags": "Tags",
       "count": "{visible} / {total} logs",
@@ -55,6 +57,8 @@
       "clear": "清空日志",
       "search": "搜索日志",
       "searchHint": "搜索正文、Tag、文件行号或 context",
+      "exclude": "排除日志",
+      "excludeHint": "隐藏包含此关键词的日志",
       "levels": "日志等级",
       "tags": "Tag",
       "count": "{visible} / {total} 条日志",
@@ -78,9 +82,14 @@
   function tagColor(tag) { let hash = 2166136261; for (const char of tag) hash = Math.imul(hash ^ char.codePointAt(0), 16777619); return palette[(hash >>> 0) % palette.length]; }
   function formatTime(timestamp) { return new Date(timestamp).toLocaleTimeString(undefined, {hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit', fractionalSecondDigits:3}); }
   function sourceLocation(entry) { return entry.file && Number.isSafeInteger(entry.line) ? entry.file + ':' + entry.line : ''; }
-  function matches(entry, levels, excludedTags, query) {
-    return levels.has(entry.level) && !excludedTags.has(entry.tag) &&
-      (!query || [entry.message, entry.tag, sourceLocation(entry), JSON.stringify(entry.context)].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  function matches(entry, levels, excludedTags, query, excludeQuery = '') {
+    if (!levels.has(entry.level) || excludedTags.has(entry.tag)) return false;
+    const exclusion = excludeQuery.trim();
+    if (!query && !exclusion) return true;
+    const searchableText = [entry.message, entry.tag, sourceLocation(entry), JSON.stringify(entry.context)]
+      .join(' ').toLocaleLowerCase();
+    return (!query || searchableText.includes(query.toLocaleLowerCase())) &&
+      (!exclusion || !searchableText.includes(exclusion.toLocaleLowerCase()));
   }
   function formatLogs(entries) {
     return entries.map(entry => {
@@ -118,6 +127,7 @@
     for (const element of document.querySelectorAll('[data-i18n]')) element.textContent = t(element.dataset.i18n);
     $('language').value = language; $('language').setAttribute('aria-label', t('language'));
     $('search').placeholder = t('searchHint');
+    $('exclude').placeholder = t('excludeHint');
     formattedViewport.setAttribute('aria-label', t('logList')); raw.setAttribute('aria-label', t('rawLogs'));
     $('toggle-filters').textContent = t($('filters').hidden ? 'expand' : 'collapse');
     $('toggle-raw').textContent = t(plain ? 'toFormatted' : 'toRaw');
@@ -125,7 +135,8 @@
     setConnection(connectionKey); setCopyStatus(copyKey); updateScrollButton();
   }
   const store = new Store(), levels = new Set(['error', 'warning', 'info', 'debug']), excludedTags = new Set();
-  let query = '', autoScroll = true, socket, stopped = false, retries = 0, timer, scheduled = false;
+  let query = '', excludeQuery = '';
+  let autoScroll = true, socket, stopped = false, retries = 0, timer, scheduled = false;
   let historyLoading = false, historyEntries = [];
   const expanded = new Set();
   const formattedViewport = $('log-viewport'), raw = $('raw-logs'), followDistance = 100;
@@ -200,6 +211,9 @@
   for (const level of levels) checkbox($('levels'), level.toUpperCase(), true, checked => { checked ? levels.add(level) : levels.delete(level); renderSoon(); });
   function span(className, text) { const el = document.createElement('span'); el.className = className; el.textContent = text; return el; }
   function renderSoon() { if (scheduled) return; scheduled = true; requestAnimationFrame(render); }
+  function visibleEntries() {
+    return store.entries.filter(entry => matches(entry, levels, excludedTags, query, excludeQuery));
+  }
   function render() {
     scheduled = false;
     // Capture user movement before changing content, even if its scroll event is pending.
@@ -214,7 +228,7 @@
     // Keep selections when a tag briefly leaves the bounded history window.
     $('tags').replaceChildren(Object.assign(document.createElement('legend'), {textContent: t('tags')}));
     for (const tag of tags) checkbox($('tags'), tag, !excludedTags.has(tag), checked => { checked ? excludedTags.delete(tag) : excludedTags.add(tag); renderSoon(); }, tagColor(tag));
-    const visible = store.entries.filter(e => matches(e, levels, excludedTags, query));
+    const visible = visibleEntries();
     if (plain) { updateRawText(visible); } else {
       const fragment = document.createDocumentFragment();
       for (const entry of visible) {
@@ -269,7 +283,7 @@
     renderSoon();
   });
   $('copy-logs').addEventListener('click', async () => {
-    const text = formatLogs(store.entries.filter(e => matches(e, levels, excludedTags, query)));
+    const text = formatLogs(visibleEntries());
     if (!text) return;
     let copied = false;
     try {
@@ -282,6 +296,7 @@
     if (copied) copyTimer = setTimeout(() => { setCopyStatus(''); }, 2000);
   });
   $('search').addEventListener('input', event => { query = event.target.value; renderSoon(); });
+  $('exclude').addEventListener('input', event => { excludeQuery = event.target.value; renderSoon(); });
   $('scroll').addEventListener('click', () => {
     autoScroll = !autoScroll;
     if (autoScroll) scrollToBottom(); else updateScrollButton();

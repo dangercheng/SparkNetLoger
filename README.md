@@ -14,7 +14,7 @@ A Swift logging library for iOS with a built-in web viewer. View live app logs f
 
 - Four log levels: error, warning, info and debug, with tags and structured context.
 - Automatic call-site file name and line number in console, formatted web logs and plain-text logs.
-- Search messages, tags, source locations and context; combine level and tag filters.
+- Search or exclude logs by message, tag, source location or context, with level and tag filters.
 - Collapsible filters, a fixed-height log area, and smart auto-scroll: scroll more than 100px from the bottom to pause following, then return within 100px to resume on the next update.
 - Plain-text view, text selection, and copying all filtered logs, including a fallback for local HTTP pages.
 - English and Simplified Chinese interface text. The app follows the system language; the web viewer supports a saved language choice.
@@ -31,7 +31,7 @@ A Swift logging library for iOS with a built-in web viewer. View live app logs f
 - Phone and computer on the same Wi-Fi. For uninterrupted log delivery, keep the app in the foreground.
 
 ```sh
-git clone --branch 0.1.2 https://github.com/dangercheng/SparkNetLoger.git
+git clone --branch 0.1.3 https://github.com/dangercheng/SparkNetLoger.git
 cd SparkNetLoger/Example
 pod install
 open SparkNetLogerDemo.xcworkspace
@@ -41,7 +41,7 @@ Select your development team and device in Xcode, then run the **Debug** configu
 
 ## Integrating with CocoaPods
 
-Install version **0.1.2** directly from the public GitHub repository using HTTPS. No GitHub login or SSH configuration is required:
+Install version **0.1.3** directly from the public GitHub repository using HTTPS. No GitHub login or SSH configuration is required:
 
 ```ruby
 platform :ios, '15.0'
@@ -49,7 +49,7 @@ use_frameworks!
 
 target 'YourApp' do
   pod 'SparkNetLoger', :git => 'https://github.com/dangercheng/SparkNetLoger.git',
-      :tag => '0.1.2'
+      :tag => '0.1.3'
 end
 ```
 
@@ -142,7 +142,9 @@ The service listens on Wi-Fi only. It uses no cloud service, Bonjour discovery o
 
 Entering the background or locking the phone does not explicitly stop the HTTP service or disconnect WebSocket clients. iOS may still suspend or terminate the app, so continuous background delivery is not guaranteed. Returning to the foreground rechecks service availability and restarts it if needed, preserving healthy connections; use the displayed address if the IP or port changed. Browsers reconnect after 1, 2, 4, 8 and then 10 seconds; explicitly stopping live logging ends retries.
 
-Level/tag selections are OR within each group and AND across groups. Search is case-insensitive. Formatted entries expand to show context. Plain-text entries include time, level, tag, source location, message and nonempty context. **Copy all** copies the current filtered results. **Clear logs** affects only the current browser, not the phone's history. Pausing auto-scroll does not pause reception; **Scroll to bottom** does not change the auto-scroll switch.
+Level/tag selections are OR within each group and AND across groups. **Search logs** and **Exclude logs** match text case-insensitively. Enter a phrase in **Exclude logs** to hide matching entries and clear the field to show them again if they meet the other filters.
+
+Formatted entries expand to show context. Plain-text entries include time, level, tag, source location, message and nonempty context. **Copy all** copies the current filtered results. **Clear logs** affects only the current browser, not the phone's history. Pausing auto-scroll does not pause reception; **Scroll to bottom** does not change the auto-scroll switch.
 
 Protocol version 1 uses `historyStart`, `logs`, `historyEnd`, `closed` and `suspended`. Entries contain `sessionID`, `sequence`, `version`, `timestamp`, `level`, `tag`, `message`, `context`, `file` and `line`. Older entries without source locations remain displayable.
 

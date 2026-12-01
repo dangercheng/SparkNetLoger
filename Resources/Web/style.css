@@ -5,3 +5,13 @@
 .source{color:#99acc7;overflow-wrap:anywhere;max-width:240px;flex-shrink:0}
 
 #language{background:#23344c;color:#e4eaf5;border:1px solid #3b506e;border-radius:8px;padding:12px;max-width:100%}#language:focus-visible{outline:2px solid #7de2ce}.actions{min-width:0}.toolbar-heading>button{flex-shrink:0}
+
+.text-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .text-filters { grid-template-columns: minmax(0, 1fr); }
+}

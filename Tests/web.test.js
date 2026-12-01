@@ -18,6 +18,24 @@ test('filters AND dimensions, context search and stable tag colors', () => {
   assert.equal(tagColor('Network'), tagColor('Network'));
 });
 
+test('excludes literal phrases across searchable fields and combines filters', () => {
+  const located = {...entry(1), file:'Player.swift', line:42};
+  const levels = new Set(['info']);
+  const excludedTags = new Set();
+
+  for (const phrase of ['  HELLO 世界  ', 'network', 'PLAYER.SWIFT:42', 'STATUSCODE']) {
+    assert.equal(matches(located, levels, excludedTags, '', phrase), false, phrase);
+  }
+  assert.equal(matches(located, levels, excludedTags, 'hello', 'world'), true);
+  assert.equal(matches(located, levels, excludedTags, 'hello', 'Network'), false);
+  assert.equal(matches(located, levels, excludedTags, 'missing', 'world'), false);
+  assert.equal(matches(located, new Set(['error']), excludedTags, 'hello', 'world'), false);
+  assert.equal(matches(located, levels, new Set(['Network']), 'hello', 'world'), false);
+  assert.equal(matches(located, levels, excludedTags, 'hello', ''), true);
+  assert.equal(matches(located, levels, excludedTags, 'hello', '   '), true);
+  assert.equal(matches(located, levels, excludedTags, 'hello', 'missing,network'), true);
+});
+
 test('timestamp includes hours, minutes, seconds and milliseconds', () => {
   assert.match(formatTime('2026-09-21T07:30:45.123Z'), /\d{2}:\d{2}:\d{2}/);
   assert(formatTime('2026-09-21T07:30:45.123Z').includes('123'));
